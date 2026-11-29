@@ -84,9 +84,10 @@ $facturalo->documentos->enviar(array_merge($documento, ['moneda' => 'USD', 'tipo
 - Al crédito con cliente RUC, las `cuotas` deben sumar total + ICBPER + otros cargos − anticipos − detracción − retención.
 - `tipoIgv` `17` es IVAP (arroz pilado, 4%): ese comprobante solo lleva ítems con IVAP.
 - El ISC todavía no se emite por la API: `totalIsc` mayor a 0 responde 422.
+- IGV: sin `porcentajeIgv` se usa la tasa de la empresa (18%, salvo que la cambies en la consola) y, en una nota, la del comprobante que modifica. MYPE de restaurantes y hoteles que cumplen los requisitos: `10.5` en boletas y facturas de 2026 ([guía](https://docs.facturalo.pe/igv-restaurantes)).
 - Un ítem gratuito no lleva `descuento`; el descuento debe ser menor que cantidad × precio y no puede dejar el precio neto en 0.00.
 - Una línea gravada o IVAP tan pequeña que su impuesto sería 0 responde 422. Con `icbper` (bolsas) la cantidad es entera.
-- La factura (01) va a un cliente con RUC, salvo exportación: los ítems {'node': '`tipoIgv: "40"`', 'php': '`tipoIgv` `40`', 'python': '`tipoIgv` `"40"`'} requieren `sunatTransaccion: "0200"`.
+- La factura (01) va a un cliente con RUC, salvo exportación: los ítems `tipoIgv` `40` requieren `sunatTransaccion: "0200"`.
 - Notas tipo 11 solo con ítems de exportación (40) y tipo 12 solo con IVAP (17). La nota de crédito 13 solo va sobre una factura, con `formaPago: "CREDITO"` y las `cuotas` del nuevo cronograma (se emite con importe 0).
 - Cada anticipo tiene `monto` mayor a 0 y su suma no supera el importe del comprobante.
 

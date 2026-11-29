@@ -30,7 +30,8 @@ final class Documentos
      *   Opcionales: `percepcion` ['tipo' => '51'|'52'|'53'] (solo al contado), `retencion`
      *   ['tipo' => '62', 'porcentaje' => 3] (solo facturas a RUC), `totalOtrosCargos` (código 50,
      *   fuera de la base del IGV) y `tipoCambio` (obligatorio en USD con ICBPER o percepción).
-     *   `totalIsc` mayor a 0 responde 422.
+     *   `totalIsc` mayor a 0 responde 422. `porcentajeIgv`: 18 o 10.5 (MYPE de restaurantes y hoteles,
+     *   2026); si se omite, la tasa de la empresa o, en una nota, la del comprobante que modifica.
      * @param string|null $idempotencyKey Header Idempotency-Key (24 h). Misma clave + mismo cuerpo = misma respuesta.
      * @return array{estado: string, entorno: string, documento: array<string, mixed>, sunat?: array<string, mixed>, enlaces: array<string, string>, hash?: string|null, cadenaQr?: string}
      */
