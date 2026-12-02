@@ -81,7 +81,8 @@ $facturalo->documentos->enviar(array_merge($documento, ['moneda' => 'USD', 'tipo
 ```
 
 - Percepción, retención y detracción no se combinan entre sí: la API responde 422.
-- Al crédito con cliente RUC, las `cuotas` deben sumar total + ICBPER + otros cargos − anticipos − detracción − retención.
+- Al crédito, cada cuota lleva `monto` mayor a 0 y `fechaPago` posterior a `fechaEmision`. Con cliente RUC (o con `pagoInicial`) las `cuotas` deben sumar el monto neto pendiente: importe total (con ICBPER y otros cargos) − anticipos − detracción − retención − `pagoInicial`. Si no, la API responde 422.
+- `descripcion` del ítem hasta 500 caracteres; `cantidad` y `precioUnitario` admiten hasta 10 decimales. Con cliente RUC la `direccion` es opcional.
 - `tipoIgv` `17` es IVAP (arroz pilado, 4%): ese comprobante solo lleva ítems con IVAP.
 - El ISC todavía no se emite por la API: `totalIsc` mayor a 0 responde 422.
 - IGV: sin `porcentajeIgv` se usa la tasa de la empresa (18%, salvo que la cambies en la consola) y, en una nota, la del comprobante que modifica. MYPE de restaurantes y hoteles que cumplen los requisitos: `10.5` en boletas y facturas de 2026 ([guía](https://docs.facturalo.pe/igv-restaurantes)).
@@ -89,7 +90,28 @@ $facturalo->documentos->enviar(array_merge($documento, ['moneda' => 'USD', 'tipo
 - Una línea gravada o IVAP tan pequeña que su impuesto sería 0 responde 422. Con `icbper` (bolsas) la cantidad es entera.
 - La factura (01) va a un cliente con RUC, salvo exportación: los ítems `tipoIgv` `40` requieren `sunatTransaccion: "0200"`.
 - Notas tipo 11 solo con ítems de exportación (40) y tipo 12 solo con IVAP (17). La nota de crédito 13 solo va sobre una factura, con `formaPago: "CREDITO"` y las `cuotas` del nuevo cronograma (se emite con importe 0).
+- Una nota de crédito (salvo las de tipo 03 y 13, que no cambian montos) no puede superar lo que queda por acreditar del comprobante: total + notas de débito − notas de crédito previas. Si lo supera, la API responde 422; para cobrar de más se emite una nota de débito.
 - Cada anticipo tiene `monto` mayor a 0 y su suma no supera el importe del comprobante.
+
+## Al crédito con pago inicial
+
+Si el cliente paga una parte al emitir (sin un comprobante de anticipo previo), envíala en `pagoInicial` y las `cuotas` llevan solo el saldo:
+
+```php
+// Total 1000 (con IGV): 200 al emitir y 800 en una cuota.
+$facturalo->documentos->enviar(array_merge($documento, [
+    'fechaEmision' => '2026-12-02',
+    'formaPago' => 'CREDITO',
+    'items' => [
+        ['unidadMedida' => 'NIU', 'descripcion' => 'LAPTOP 15 PULGADAS', 'cantidad' => 1, 'precioUnitario' => 1000, 'tipoIgv' => '10'],
+    ],
+    'pagoInicial' => 200,
+    'cuotas' => [['monto' => 800, 'fechaPago' => '2026-12-31']],
+]));
+```
+
+- Solo en facturas (01) y boletas (03) con `formaPago` `CREDITO`. Con CONTADO, en notas, con un valor menor o igual a 0 o si no deja saldo pendiente, la API responde 422 (si el cliente pagó todo, usa CONTADO).
+- Las `cuotas` deben sumar importe total − anticipos − detracción − retención − `pagoInicial`.
 
 ## Guía remitente (09): compra, venta a terceros y otros
 

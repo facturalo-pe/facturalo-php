@@ -99,6 +99,25 @@ final class FacturaloClientTest extends TestCase
         self::assertSame('00000001', $envio['documento']['correlativo']);
     }
 
+    public function testEnviaPagoInicialYLasCuotasDelSaldoTalCual(): void
+    {
+        $history = [];
+        $guzzle = $this->guzzle([self::json(200, ['success' => true, 'message' => 'ok', 'data' => ['estado' => 'ACEPTADA']])], $history);
+        $documento = array_merge(self::factura(), [
+            'fechaEmision' => '2026-12-02',
+            'formaPago' => 'CREDITO',
+            'items' => [['unidadMedida' => 'NIU', 'descripcion' => 'LAPTOP', 'cantidad' => 1, 'precioUnitario' => 1000, 'tipoIgv' => '10']],
+            'pagoInicial' => 200,
+            'cuotas' => [['monto' => 800, 'fechaPago' => '2026-12-31']],
+        ]);
+
+        (new FacturaloClient(self::TOKEN, self::BASE, $guzzle))->documentos->enviar($documento);
+
+        $body = json_decode((string) $history[0]['request']->getBody(), true);
+        self::assertSame(200, $body['documento']['pagoInicial']);
+        self::assertSame([['monto' => 800, 'fechaPago' => '2026-12-31']], $body['documento']['cuotas']);
+    }
+
     public function testEnviaIdempotencyKeyAlEmitir(): void
     {
         $history = [];
