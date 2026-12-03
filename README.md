@@ -74,7 +74,7 @@ $facturalo->documentos->enviar(array_merge($documento, ['percepcion' => ['tipo' 
 $facturalo->documentos->enviar(array_merge($documento, ['retencion' => ['tipo' => '62', 'porcentaje' => 3]]));
 
 // Otros cargos globales (código 50): no forman parte de la base del IGV y se suman al total.
-$facturalo->documentos->enviar(array_merge($documento, ['totalOtrosCargos' => 15]));
+$facturalo->documentos->enviar(array_merge($documento, ['totalOtrosCargos' => 15, 'otrosCargosDescripcion' => 'Recargo al consumo 10%']));
 
 // En dólares con bolsas (ICBPER) o percepción, envía el tipo de cambio.
 $facturalo->documentos->enviar(array_merge($documento, ['moneda' => 'USD', 'tipoCambio' => 3.75]));
