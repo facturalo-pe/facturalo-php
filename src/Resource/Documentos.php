@@ -30,11 +30,21 @@ final class Documentos
      *   Opcionales: `percepcion` ['tipo' => '51'|'52'|'53'] (solo al contado), `retencion`
      *   ['tipo' => '62', 'porcentaje' => 3] (solo facturas a RUC), `totalOtrosCargos` (código 50,
      *   fuera de la base del IGV; `otrosCargosDescripcion` es su nombre en el PDF) y `tipoCambio` (obligatorio en USD con ICBPER o percepción).
-     *   `totalIsc` mayor a 0 responde 422. `porcentajeIgv`: 18 o 10.5 (MYPE de restaurantes y hoteles,
-     *   2026); si se omite, la tasa de la empresa o, en una nota, la del comprobante que modifica.
+     *   `otrosCargosTipo` '46' (recargo al consumo y/o propinas) o '50' (otros cargos, por defecto).
+     *   `totalIsc` mayor a 0 responde 422. `porcentajeIgv`: 18 o la tasa de MYPE de restaurantes y
+     *   hoteles (10.5 en 2026, 15 en 2027); si se omite, la tasa de la empresa o, en una nota, la del
+     *   comprobante que modifica.
+     *   Exportación (`sunatTransaccion` 0200 bienes, 0201 servicios prestados en el Perú, 0202 hospedaje
+     *   a no domiciliados, 0205 paquete turístico, 0208 servicios prestados en parte en el extranjero;
+     *   ítems con tipoIgv 40): `paisUso` (ISO 3166-1 alfa-2, no 'PE') obligatorio en 0201 y 0208, y en
+     *   0202/0205 cada ítem lleva `huesped` ['nombre', 'tipoDocumento', 'numeroDocumento', 'paisDocumento',
+     *   'paisResidencia', 'fechaIngresoPais', 'fechaIngreso', 'fechaSalida', 'dias', 'fechaConsumo']
+     *   (todos en 0202; en 0205 solo los cuatro primeros; fechas YYYY-MM-DD).
      *   `pagoInicial` (> 0, solo facturas y boletas al CREDITO): lo que el cliente pagó al emitir. Las
      *   `cuotas` (monto > 0, fechaPago posterior a la emisión) suman importe total − anticipos −
      *   detracción − retención − pagoInicial. `descripcion` del ítem hasta 500 caracteres.
+     *   Sin `serie` ni `correlativo` (series de Numeración API en la consola), Facturalo asigna el siguiente
+     *   número; en ese caso $idempotencyKey es obligatoria.
      * @param string|null $idempotencyKey Header Idempotency-Key (24 h). Misma clave + mismo cuerpo = misma respuesta.
      * @return array{estado: string, entorno: string, documento: array<string, mixed>, sunat?: array<string, mixed>, enlaces: array<string, string>, hash?: string|null, cadenaQr?: string}
      */

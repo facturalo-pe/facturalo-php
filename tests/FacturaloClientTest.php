@@ -99,6 +99,58 @@ final class FacturaloClientTest extends TestCase
         self::assertSame('00000001', $envio['documento']['correlativo']);
     }
 
+    public function testEnviaLaExportacionDeHospedajeConElHuespedTalCual(): void
+    {
+        $history = [];
+        $guzzle = $this->guzzle([self::json(200, ['success' => true, 'message' => 'ok', 'data' => ['estado' => 'ACEPTADA']])], $history);
+        $huesped = [
+            'nombre' => 'JOHN SMITH',
+            'tipoDocumento' => '7',
+            'numeroDocumento' => 'X0000000',
+            'paisDocumento' => 'US',
+            'paisResidencia' => 'US',
+            'fechaIngresoPais' => '2026-12-01',
+            'fechaIngreso' => '2026-12-01',
+            'fechaSalida' => '2026-12-03',
+            'dias' => 2,
+            'fechaConsumo' => '2026-12-03',
+        ];
+        $documento = array_merge(self::factura(), [
+            'sunatTransaccion' => '0202',
+            'moneda' => 'USD',
+            'items' => [['unidadMedida' => 'ZZ', 'descripcion' => 'HOSPEDAJE 2 NOCHES', 'cantidad' => 1, 'precioUnitario' => 150, 'tipoIgv' => '40', 'huesped' => $huesped]],
+            'totalOtrosCargos' => 15,
+            'otrosCargosTipo' => '46',
+            'porcentajeIgv' => 15,
+        ]);
+
+        (new FacturaloClient(self::TOKEN, self::BASE, $guzzle))->documentos->enviar($documento);
+
+        $body = json_decode((string) $history[0]['request']->getBody(), true);
+        self::assertSame('0202', $body['documento']['sunatTransaccion']);
+        self::assertSame($huesped, $body['documento']['items'][0]['huesped']);
+        self::assertSame('46', $body['documento']['otrosCargosTipo']);
+        self::assertSame(15, $body['documento']['porcentajeIgv']);
+    }
+
+    public function testEnviaPaisUsoEnLaExportacionDeServiciosTalCual(): void
+    {
+        $history = [];
+        $guzzle = $this->guzzle([self::json(200, ['success' => true, 'message' => 'ok', 'data' => ['estado' => 'ACEPTADA']])], $history);
+        $documento = array_merge(self::factura(), [
+            'sunatTransaccion' => '0201',
+            'paisUso' => 'US',
+            'cliente' => ['tipoDocumento' => '0', 'denominacion' => 'CLIENTE DEL EXTERIOR INC.'],
+            'items' => [['unidadMedida' => 'ZZ', 'descripcion' => 'CONSULTORÍA', 'cantidad' => 1, 'precioUnitario' => 500, 'tipoIgv' => '40']],
+        ]);
+
+        (new FacturaloClient(self::TOKEN, self::BASE, $guzzle))->documentos->enviar($documento);
+
+        $body = json_decode((string) $history[0]['request']->getBody(), true);
+        self::assertSame('0201', $body['documento']['sunatTransaccion']);
+        self::assertSame('US', $body['documento']['paisUso']);
+    }
+
     public function testEnviaPagoInicialYLasCuotasDelSaldoTalCual(): void
     {
         $history = [];

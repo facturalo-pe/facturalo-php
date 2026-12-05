@@ -76,6 +76,9 @@ $facturalo->documentos->enviar(array_merge($documento, ['retencion' => ['tipo' =
 // Otros cargos globales (código 50): no forman parte de la base del IGV y se suman al total.
 $facturalo->documentos->enviar(array_merge($documento, ['totalOtrosCargos' => 15, 'otrosCargosDescripcion' => 'Recargo al consumo 10%']));
 
+// Recargo al consumo y/o propinas (código 46 en vez de 50).
+$facturalo->documentos->enviar(array_merge($documento, ['totalOtrosCargos' => 15, 'otrosCargosTipo' => '46']));
+
 // En dólares con bolsas (ICBPER) o percepción, envía el tipo de cambio.
 $facturalo->documentos->enviar(array_merge($documento, ['moneda' => 'USD', 'tipoCambio' => 3.75]));
 ```
@@ -85,10 +88,10 @@ $facturalo->documentos->enviar(array_merge($documento, ['moneda' => 'USD', 'tipo
 - `descripcion` del ítem hasta 500 caracteres; `cantidad` y `precioUnitario` admiten hasta 10 decimales. Con cliente RUC la `direccion` es opcional.
 - `tipoIgv` `17` es IVAP (arroz pilado, 4%): ese comprobante solo lleva ítems con IVAP.
 - El ISC todavía no se emite por la API: `totalIsc` mayor a 0 responde 422.
-- IGV: sin `porcentajeIgv` se usa la tasa de la empresa (18%, salvo que la cambies en la consola) y, en una nota, la del comprobante que modifica. MYPE de restaurantes y hoteles que cumplen los requisitos: `10.5` en boletas y facturas de 2026 ([guía](https://docs.facturalo.pe/igv-restaurantes)).
+- IGV: sin `porcentajeIgv` se usa la tasa de la empresa (18%, salvo que la cambies en la consola) y, en una nota, la del comprobante que modifica. MYPE de restaurantes y hoteles que cumplen los requisitos: `10.5` en boletas y facturas de 2026 y `15` en las de 2027 ([guía](https://docs.facturalo.pe/igv-restaurantes)).
 - Un ítem gratuito no lleva `descuento`; el descuento debe ser menor que cantidad × precio y no puede dejar el precio neto en 0.00.
 - Una línea gravada o IVAP tan pequeña que su impuesto sería 0 responde 422. Con `icbper` (bolsas) la cantidad es entera.
-- La factura (01) va a un cliente con RUC, salvo exportación: los ítems `tipoIgv` `40` requieren `sunatTransaccion: "0200"`.
+- La factura (01) va a un cliente con RUC, salvo exportación: los ítems `tipoIgv` `40` requieren una `sunatTransaccion` de exportación (`0200` bienes, `0201`, `0202`, `0205` o `0208` servicios; ver [Exportación de servicios](#exportación-de-servicios-hospedaje-0202-y-otros)).
 - Notas tipo 11 solo con ítems de exportación (40) y tipo 12 solo con IVAP (17). La nota de crédito 13 solo va sobre una factura, con `formaPago: "CREDITO"` y las `cuotas` del nuevo cronograma (se emite con importe 0).
 - Una nota de crédito (salvo las de tipo 03 y 13, que no cambian montos) no puede superar lo que queda por acreditar del comprobante: total + notas de débito − notas de crédito previas. Si lo supera, la API responde 422; para cobrar de más se emite una nota de débito.
 - Cada anticipo tiene `monto` mayor a 0 y su suma no supera el importe del comprobante.
@@ -112,6 +115,66 @@ $facturalo->documentos->enviar(array_merge($documento, [
 
 - Solo en facturas (01) y boletas (03) con `formaPago` `CREDITO`. Con CONTADO, en notas, con un valor menor o igual a 0 o si no deja saldo pendiente, la API responde 422 (si el cliente pagó todo, usa CONTADO).
 - Las `cuotas` deben sumar importe total − anticipos − detracción − retención − `pagoInicial`.
+
+## Exportación de servicios: hospedaje (0202) y otros
+
+Todos los ítems van con `tipoIgv` `40` y la `sunatTransaccion` de la operación:
+
+| Código | Operación | Requisitos |
+| --- | --- | --- |
+| `0200` | Exportación de bienes | `codigoSunat` en cada ítem; factura a un cliente sin RUC |
+| `0201` | Servicios prestados en el Perú | `paisUso`; factura a un cliente sin RUC |
+| `0202` | Hospedaje a no domiciliados | Solo factura; `huesped` completo en cada ítem |
+| `0205` | Paquete turístico | Solo factura; `huesped` con `nombre`, `tipoDocumento`, `numeroDocumento` y `paisDocumento` |
+| `0208` | Servicios prestados en parte en el extranjero | `paisUso` |
+
+`paisUso` es el país donde se usa el servicio (ISO 3166-1 alfa-2, distinto de `PE`). En `0202` y `0205` el cliente puede tener RUC (p. ej. una agencia de viajes); en `0202` el huésped no puede residir en el Perú. Fechas en `YYYY-MM-DD`.
+
+```php
+$facturalo->documentos->enviar([
+    'sunatTransaccion' => '0202',
+    'tipoComprobante' => '01',
+    'serie' => 'F001',
+    'correlativo' => '123',
+    'fechaEmision' => '2026-12-04',
+    'moneda' => 'USD',
+    'formaPago' => 'CONTADO',
+    'cliente' => ['tipoDocumento' => '6', 'numeroDocumento' => '20000000001', 'denominacion' => 'AGENCIA DE VIAJES S.A.C.', 'direccion' => 'AV. LIMA 123'],
+    'items' => [
+        [
+            'unidadMedida' => 'ZZ',
+            'descripcion' => 'Hospedaje 2 noches habitación doble',
+            'cantidad' => 1,
+            'precioUnitario' => 150,
+            'tipoIgv' => '40',
+            'huesped' => [
+                'nombre' => 'JOHN SMITH',
+                'tipoDocumento' => '7', // pasaporte
+                'numeroDocumento' => 'X0000000',
+                'paisDocumento' => 'US',
+                'paisResidencia' => 'US',
+                'fechaIngresoPais' => '2026-12-01',
+                'fechaIngreso' => '2026-12-01',
+                'fechaSalida' => '2026-12-03',
+                'dias' => 2,
+                'fechaConsumo' => '2026-12-03',
+            ],
+        ],
+    ],
+]);
+
+// Servicio prestado en el Perú a un cliente del exterior (0201): indica dónde se usa.
+$facturalo->documentos->enviar(array_merge($documento, [
+    'sunatTransaccion' => '0201',
+    'paisUso' => 'US',
+    'cliente' => ['tipoDocumento' => '0', 'denominacion' => 'CLIENTE DEL EXTERIOR INC.'],
+    'items' => [
+        ['unidadMedida' => 'ZZ', 'descripcion' => 'CONSULTORÍA', 'cantidad' => 1, 'precioUnitario' => 500, 'tipoIgv' => '40'],
+    ],
+]));
+```
+
+Si falta un dato del huésped o `paisUso`, la API responde 422 indicando el campo.
 
 ## Guía remitente (09): compra, venta a terceros y otros
 
@@ -203,6 +266,20 @@ if ($validacion['prediccion'] === 'RECHAZADA') {
 ```
 
 Si las reglas de SUNAT no están disponibles lanza `FacturaloApiException` con `getStatus()` 503: la guía se puede enviar igual.
+
+## Numeración automática
+
+Configura en la consola, en **Desarrolladores → Numeración API**, la serie de cada comprobante por local (p. ej. `B002` para boletas) y, si vienes de otro sistema, desde qué número continuar. Esas series quedan solo para la API.
+
+```php
+unset($documento['serie'], $documento['correlativo']); // o simplemente no los pongas
+$envio = $facturalo->documentos->enviar($documento, idempotencyKey: 'venta-1042');
+echo $envio['documento']['serie'] . '-' . $envio['documento']['correlativo']; // B002-00000124
+```
+
+- Sin `correlativo` la clave de idempotencia es obligatoria (usa el id de la venta en tu sistema). Si se corta la conexión, reintenta con la misma clave: recibes el mismo comprobante y no se emite otro.
+- Puedes omitir también `serie`: se usa la configurada para el local (`establecimiento`) y el tipo de comprobante. Si la envías, debe ser una serie de Numeración API; si no, la API responde 422 pidiendo el `correlativo`.
+- Varios envíos a la vez reciben números distintos y seguidos. El número asignado vuelve en la respuesta (`documento.serie` y `documento.correlativo`).
 
 ## Sin esperar a SUNAT
 
