@@ -56,9 +56,9 @@ final class Consultas
     }
 
     /**
-     * Código de producto SUNAT (catálogo UNSPSC de 8 dígitos) a partir de una descripción
-     * ("laptop core i5", "servicio de instalación"). Búsqueda semántica sobre el CUBSO; úsalo para
-     * completar `codigoProductoSunat` de cada ítem.
+     * Código de producto SUNAT (8 dígitos del Catálogo N.° 25 de SUNAT) a partir de una descripción
+     * ("laptop core i5", "servicio de instalación"). Solo devuelve códigos que existen en el catálogo;
+     * úsalo para completar `codigoProductoSunat` de cada ítem.
      *
      * @param string|null $tipo bien | servicio | obra | consultoria_obra
      * @return array<string, mixed> {consulta, modo, resultados: [{codigo, nombre, descripcion, tipo, ejemplos, similitud}]}
@@ -69,6 +69,17 @@ final class Consultas
             ['q' => $descripcion, 'tipo' => $tipo, 'limite' => $limite],
             fn ($v) => $v !== null,
         ));
+    }
+
+    /**
+     * ¿Existe el código de producto SUNAT en el Catálogo N.° 25? Desde el 01/01/2027 SUNAT rechaza el
+     * comprobante con un código inválido (error 3496); la API responde 422 antes de emitirlo.
+     *
+     * @return array<string, mixed> {codigo, valido, descripcion}
+     */
+    public function validarCodigoProductoSunat(string $codigo): array
+    {
+        return $this->http->request('GET', '/catalogos/productos-sunat/' . rawurlencode($codigo));
     }
 
     /** @return array<string, mixed> */

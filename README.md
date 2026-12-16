@@ -122,7 +122,7 @@ Todos los ítems van con `tipoIgv` `40` y la `sunatTransaccion` de la operación
 
 | Código | Operación | Requisitos |
 | --- | --- | --- |
-| `0200` | Exportación de bienes | `codigoSunat` en cada ítem; factura a un cliente sin RUC |
+| `0200` | Exportación de bienes | `codigoProductoSunat` en cada ítem; factura a un cliente sin RUC |
 | `0201` | Servicios prestados en el Perú | `paisUso`; factura a un cliente sin RUC |
 | `0202` | Hospedaje a no domiciliados | Solo factura; `huesped` completo en cada ítem |
 | `0205` | Paquete turístico | Solo factura; `huesped` con `nombre`, `tipoDocumento`, `numeroDocumento` y `paisDocumento` |
@@ -320,6 +320,8 @@ $facturalo->consultas->dni('12345678');
 $facturalo->consultas->tipoCambio('2026-10-30');
 // Código de producto SUNAT para un ítem, por su descripción
 $facturalo->consultas->codigoProductoSunat('laptop core i5', limite: 3);
+// ¿Existe en el Catálogo N.° 25? Desde 2027 SUNAT rechaza un código inválido (error 3496)
+$facturalo->consultas->validarCodigoProductoSunat('43211503'); // [codigo, valido, descripcion]
 
 // Webhooks enviados
 $facturalo->webhooks->listar(['estado' => 'error']);

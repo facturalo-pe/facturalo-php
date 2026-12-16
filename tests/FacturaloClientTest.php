@@ -74,6 +74,21 @@ final class FacturaloClientTest extends TestCase
         self::assertSame('prod', (new FacturaloClient('sk_live_x'))->entorno);
     }
 
+    public function testValidaUnCodigoDeProductoSunat(): void
+    {
+        $history = [];
+        $guzzle = $this->guzzle([self::json(200, [
+            'success' => true,
+            'data' => ['codigo' => '43211503', 'valido' => true, 'descripcion' => 'Computadores notebook'],
+        ])], $history);
+
+        $r = (new FacturaloClient(self::TOKEN, self::BASE, $guzzle))->consultas->validarCodigoProductoSunat('43211503');
+
+        self::assertSame('GET', $history[0]['request']->getMethod());
+        self::assertSame(self::BASE . '/catalogos/productos-sunat/43211503', (string) $history[0]['request']->getUri());
+        self::assertTrue($r['valido']);
+    }
+
     public function testEnviaElTokenSinBearerYElDocumentoEnvuelto(): void
     {
         $history = [];
