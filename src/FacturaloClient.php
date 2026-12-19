@@ -31,6 +31,7 @@ final class FacturaloClient
     public readonly Consultas $consultas;
     public readonly Webhooks $webhooks;
     public readonly Sire $sire;
+    private readonly HttpClient $http;
 
     /**
      * @param string $token Token de la empresa. El token decide el entorno.
@@ -59,11 +60,23 @@ final class FacturaloClient
         }
 
         $http = new HttpClient($token, $baseUrl, $httpClient, $timeoutSeconds);
+        $this->http = $http;
         $this->entorno = str_starts_with($token, 'sk_live_') ? 'prod' : 'demo';
         $this->documentos = new Documentos($http);
         $this->guias = new Guias($http);
         $this->consultas = new Consultas($http);
         $this->webhooks = new Webhooks($http);
         $this->sire = new Sire($http);
+    }
+
+    /**
+     * GET /saldo: saldo de la empresa, cupo usado del mes y cuántos comprobantes puede emitir ahora
+     * en producción (`disponibles`, `puedeEmitir`). Solo lee: la recarga se hace en `recargarUrl`.
+     *
+     * @return array{entorno: string, moneda: string, saldo: float|int, tarifaComprobante: float, tarifaComprobanteConIgv: float, comprobantesConSaldo: int, plan: array<string, mixed>|null, disponibles: int|null, puedeEmitir: bool, motivo: array{codigo: string, mensaje: string}|null, recargarUrl: string}
+     */
+    public function saldo(): array
+    {
+        return $this->http->request('GET', '/saldo');
     }
 }

@@ -74,6 +74,25 @@ final class FacturaloClientTest extends TestCase
         self::assertSame('prod', (new FacturaloClient('sk_live_x'))->entorno);
     }
 
+    public function testSaldoConsultaGetSaldo(): void
+    {
+        $history = [];
+        $data = [
+            'entorno' => 'prod', 'moneda' => 'PEN', 'saldo' => 12.4, 'tarifaComprobante' => 0.1,
+            'tarifaComprobanteConIgv' => 0.118, 'comprobantesConSaldo' => 124, 'plan' => null,
+            'disponibles' => 0, 'puedeEmitir' => false,
+            'motivo' => ['codigo' => 'SALDO_INSUFICIENTE', 'mensaje' => 'No tienes saldo para emitir.'],
+            'recargarUrl' => 'https://console.facturalo.pe/plan',
+        ];
+        $guzzle = $this->guzzle([self::json(200, ['success' => true, 'message' => 'Saldo y uso del plan.', 'data' => $data])], $history);
+
+        $saldo = (new FacturaloClient(self::TOKEN, self::BASE, $guzzle))->saldo();
+
+        self::assertSame('GET', $history[0]['request']->getMethod());
+        self::assertSame(self::BASE . '/saldo', (string) $history[0]['request']->getUri());
+        self::assertSame($data, $saldo);
+    }
+
     public function testValidaUnCodigoDeProductoSunat(): void
     {
         $history = [];
