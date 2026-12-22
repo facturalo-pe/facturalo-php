@@ -320,7 +320,7 @@ $facturalo->consultas->dni('12345678');
 $facturalo->consultas->tipoCambio('2026-10-30');
 // Código de producto SUNAT para un ítem, por su descripción
 $facturalo->consultas->codigoProductoSunat('laptop core i5', limite: 3);
-// ¿Existe en el Catálogo N.° 25? Desde 2027 SUNAT rechaza un código inválido (error 3496)
+// ¿Existe en el Catálogo N.° 25? SUNAT observa un código inválido (3496) y lo rechaza desde 2028
 $facturalo->consultas->validarCodigoProductoSunat('43211503'); // [codigo, valido, descripcion]
 
 // Webhooks enviados

@@ -72,8 +72,8 @@ final class Consultas
     }
 
     /**
-     * ¿Existe el código de producto SUNAT en el Catálogo N.° 25? Desde el 01/01/2027 SUNAT rechaza el
-     * comprobante con un código inválido (error 3496); la API responde 422 antes de emitirlo.
+     * ¿Existe el código de producto SUNAT en el Catálogo N.° 25? SUNAT observa un código inválido
+     * (3496) y rechazará el comprobante desde el 01/01/2028; la API responde 422 antes de emitirlo.
      *
      * @return array<string, mixed> {codigo, valido, descripcion}
      */
