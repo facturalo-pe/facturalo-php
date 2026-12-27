@@ -93,6 +93,19 @@ final class FacturaloClientTest extends TestCase
         self::assertSame($data, $saldo);
     }
 
+    public function testReportesVentasConsultaElPeriodo(): void
+    {
+        $history = [];
+        $data = ['periodo' => ['desde' => '2026-12-01', 'hasta' => '2026-12-31', 'moneda' => 'PEN'], 'porDia' => []];
+        $guzzle = $this->guzzle([self::json(200, ['success' => true, 'data' => $data])], $history);
+
+        $r = (new FacturaloClient(self::TOKEN, self::BASE, $guzzle))->reportes->ventas(['desde' => '2026-12-01', 'hasta' => '2026-12-31']);
+
+        self::assertSame('GET', $history[0]['request']->getMethod());
+        self::assertSame(self::BASE . '/reportes/ventas?desde=2026-12-01&hasta=2026-12-31', (string) $history[0]['request']->getUri());
+        self::assertSame($data, $r);
+    }
+
     public function testValidaUnCodigoDeProductoSunat(): void
     {
         $history = [];

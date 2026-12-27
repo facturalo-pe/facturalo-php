@@ -7,6 +7,7 @@ namespace Facturalo;
 use Facturalo\Resource\Consultas;
 use Facturalo\Resource\Documentos;
 use Facturalo\Resource\Guias;
+use Facturalo\Resource\Reportes;
 use Facturalo\Resource\Sire;
 use Facturalo\Resource\Webhooks;
 use GuzzleHttp\ClientInterface;
@@ -31,6 +32,7 @@ final class FacturaloClient
     public readonly Consultas $consultas;
     public readonly Webhooks $webhooks;
     public readonly Sire $sire;
+    public readonly Reportes $reportes;
     private readonly HttpClient $http;
 
     /**
@@ -67,6 +69,7 @@ final class FacturaloClient
         $this->consultas = new Consultas($http);
         $this->webhooks = new Webhooks($http);
         $this->sire = new Sire($http);
+        $this->reportes = new Reportes($http);
     }
 
     /**

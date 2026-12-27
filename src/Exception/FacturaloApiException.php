@@ -28,7 +28,7 @@ class FacturaloApiException extends RuntimeException
      * Básico, Pro y Negocio. En demo (sk_test_) la API está abierta en todos los planes.
      */
     public const PLAN_SIN_API = 'PLAN_SIN_API';
-    /** 403: un plan API no incluye los módulos de negocio de la consola. */
+    /** 403: un plan API no incluye los módulos de negocio (punto de venta, cotizaciones, inventario, compras, cuentas); reportes y SIRE sí. */
     public const PLAN_SOLO_API = 'PLAN_SOLO_API';
     /** 403: la clave del plugin de WooCommerce solo emite y consulta un comprobante. */
     public const CLAVE_SOLO_WOOCOMMERCE = 'CLAVE_SOLO_WOOCOMMERCE';

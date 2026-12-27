@@ -331,6 +331,10 @@ $facturalo->webhooks->reenviar($eventoId);
 // SIRE (periodo YYYYMM)
 $facturalo->sire->ventas->resumen('202610');
 $facturalo->sire->compras->comprobantes('202610', ['page' => 1, 'perPage' => 100]);
+
+// Reportes de ventas (también en los planes de Facturalo API)
+$facturalo->reportes->ventas(['desde' => '2026-12-01', 'hasta' => '2026-12-31']);
+// ['resumen' => ..., 'porDia' => ..., 'porProducto' => ..., 'porCajero' => ..., 'porMedio' => ..., 'documentos' => ...]
 ```
 
 ## Saldo y uso del plan
@@ -409,7 +413,7 @@ Errores de plan (`getErrorCode()`, con constantes en `FacturaloApiException`):
 | Código | HTTP | Qué significa |
 |---|---|---|
 | `PLAN_SIN_API` | 403 | El plan Gratis no incluye la API de producción (`sk_live_`). Está incluida en los planes de pago de Facturalo ERP (Básico, Pro, Negocio) y en los de Facturalo API. En demo (`sk_test_`) la API funciona en todos los planes |
-| `PLAN_SOLO_API` | 403 | Tu plan API no incluye los módulos de negocio (inventario, compras, cajas...) |
+| `PLAN_SOLO_API` | 403 | Tu plan API no incluye los módulos de negocio (punto de venta, cotizaciones, inventario, compras, cuentas). Reportes de ventas y SIRE sí están incluidos |
 | `CLAVE_SOLO_WOOCOMMERCE` | 403 | La clave del plugin de WooCommerce solo sirve para emitir y consultar un comprobante |
 | `BILLING_REQUIRED` / `BILLING_SUSPENDED` | 402 | Sin plan activo, o pendiente de pago |
 | `QUOTA_EXCEEDED` / `SALDO_INSUFICIENTE` | 402 | Se usó el cupo del mes y no hay saldo |
