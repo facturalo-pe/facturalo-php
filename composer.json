@@ -1,6 +1,6 @@
 {
   "name": "facturalo-pe/facturalo-php",
-  "description": "SDK oficial de Facturalo para PHP: emite facturas, boletas, notas y guías de remisión ante SUNAT, consulta RUC/DNI, idempotencia y verifica webhooks.",
+  "description": "SDK oficial de Facturalo para PHP: emite facturas, boletas, notas, guías de remisión y liquidaciones de compra ante SUNAT, consulta RUC/DNI, idempotencia y verifica webhooks.",
   "type": "library",
   "license": "MIT",
   "homepage": "https://docs.facturalo.pe",

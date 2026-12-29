@@ -45,6 +45,10 @@ final class Documentos
      *   detracción − retención − pagoInicial. `descripcion` del ítem hasta 500 caracteres.
      *   Sin `serie` ni `correlativo` (series de Numeración API en la consola), Facturalo asigna el siguiente
      *   número; en ese caso $idempotencyKey es obligatoria.
+     *   `esAnticipo` true: el comprobante cobra un anticipo (en venta interna equivale a sunatTransaccion
+     *   0104; en exportación 0200, 0201, 0202, 0205 y 0208 mantiene su código y se descuenta luego en otra
+     *   factura de exportación). Un anticipo no lleva `anticipos`, y el anticipo y el comprobante final
+     *   deben tener el mismo tratamiento de IGV: uno con IGV no se descuenta en una exportación (SUNAT 3020).
      * @param string|null $idempotencyKey Header Idempotency-Key (24 h). Misma clave + mismo cuerpo = misma respuesta.
      * @return array{estado: string, entorno: string, documento: array<string, mixed>, sunat?: array<string, mixed>, enlaces: array<string, string>, hash?: string|null, cadenaQr?: string}
      */

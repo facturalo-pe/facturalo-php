@@ -1,6 +1,6 @@
 # facturalo-pe/facturalo-php
 
-SDK oficial de [Facturalo](https://www.facturalo.pe) para PHP. Emite facturas, boletas, notas de crédito y débito y guías de remisión ante SUNAT, consulta RUC y DNI, trabaja el SIRE y verifica los webhooks. Funciona en cualquier proyecto PHP 8.1+, incluido Laravel.
+SDK oficial de [Facturalo](https://www.facturalo.pe) para PHP. Emite facturas, boletas, notas de crédito y débito, guías de remisión y liquidaciones de compra ante SUNAT, consulta RUC y DNI, trabaja el SIRE y verifica los webhooks. Funciona en cualquier proyecto PHP 8.1+, incluido Laravel.
 
 Documentación completa de la API: [docs.facturalo.pe](https://docs.facturalo.pe).
 
@@ -267,6 +267,34 @@ if ($validacion['prediccion'] === 'RECHAZADA') {
 
 Si las reglas de SUNAT no están disponibles lanza `FacturaloApiException` con `getStatus()` 503: la guía se puede enviar igual.
 
+## Liquidación de compra (04)
+
+La emite tu empresa cuando le compra a una persona sin RUC (productores, acopiadores): retienes el IGV y la renta (1.5 % o 5 %) y le pagas el neto. `precioUnitario` es lo que pagas por unidad, con IGV si el ítem es gravado.
+
+```php
+$envio = $facturalo->liquidaciones->emitir([
+    'serie' => 'L001', // opcional: sin serie, la del local o L001; sin correlativo, el siguiente
+    'retencionRenta' => 1.5,
+    'vendedor' => [
+        'tipoDocumento' => '1',
+        'numeroDocumento' => '45678912',
+        'nombre' => 'JUAN PEREZ QUISPE',
+        'direccion' => 'CASERIO EL PORVENIR S/N',
+        'ubigeo' => '130101',
+        'condicion' => '02', // producción
+    ],
+    'items' => [
+        ['descripcion' => 'MAIZ AMARILLO DURO', 'unidadMedida' => 'KGM', 'cantidad' => 500, 'precioUnitario' => 1.416, 'tipoIgv' => '10'],
+    ],
+], idempotencyKey: 'compra-1042');
+
+echo $envio['documento']['serie'], '-', $envio['documento']['correlativo'], ' neto: ', $envio['liquidacion']['netoAPagar'], PHP_EOL; // L001-00000015 neto: 591
+```
+
+- `tipoOperacion`: `'0501'` compra interna (por defecto), `'0502'` anticipo o `'0503'` compra de oro. En una compra de oro cada ítem lleva `oro` (`codigoConcesion`, `leyMineral`, `naturaleza`, `nombreDerecho`).
+- Para descontar anticipos, pasa en `anticipos` las liquidaciones 0502 aceptadas del mismo vendedor y moneda; se descuentan completas. `$facturalo->liquidaciones->anticipos('45678912')` lista las que tienen saldo (`neto` es lo que se descuenta).
+- Se consulta, lista (`'tipo' => '04'`) y descarga con `$facturalo->documentos`. No se anula ni se reenvía: si SUNAT la rechaza, emite otra con otro número. Una serie-número repetida lanza `FacturaloApiException` con status 409.
+
 ## Numeración automática
 
 Configura en la consola, en **Desarrolladores → Numeración API**, la serie de cada comprobante por local (p. ej. `B002` para boletas) y, si vienes de otro sistema, desde qué número continuar. Esas series quedan solo para la API.
@@ -313,6 +341,10 @@ $facturalo->guias->validar($guia);
 $facturalo->guias->consultar($id);
 $facturalo->guias->consultarTicket($ticket);
 $facturalo->guias->listar(['pagina' => 1]);
+
+// Liquidaciones de compra (serie L..., tipo 04)
+$facturalo->liquidaciones->emitir($liquidacion, establecimiento: $local, idempotencyKey: 'compra-1042');
+$facturalo->liquidaciones->anticipos('45678912', 'PEN'); // anticipos 0502 con saldo
 
 // Consultas
 $facturalo->consultas->ruc('20601476551');

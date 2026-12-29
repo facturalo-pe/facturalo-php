@@ -7,6 +7,7 @@ namespace Facturalo;
 use Facturalo\Resource\Consultas;
 use Facturalo\Resource\Documentos;
 use Facturalo\Resource\Guias;
+use Facturalo\Resource\Liquidaciones;
 use Facturalo\Resource\Reportes;
 use Facturalo\Resource\Sire;
 use Facturalo\Resource\Webhooks;
@@ -14,7 +15,7 @@ use GuzzleHttp\ClientInterface;
 
 /**
  * Cliente con el token de una empresa (sk_test_... demo / sk_live_... producción). Emite y consulta
- * comprobantes y guías, consulta RUC/DNI, revisa los webhooks enviados y trabaja el SIRE.
+ * comprobantes, guías y liquidaciones de compra, consulta RUC/DNI, revisa los webhooks enviados y trabaja el SIRE.
  *
  * ```php
  * $facturalo = new FacturaloClient(getenv('FACTURALO_TOKEN'));
@@ -29,6 +30,7 @@ final class FacturaloClient
     public readonly string $entorno;
     public readonly Documentos $documentos;
     public readonly Guias $guias;
+    public readonly Liquidaciones $liquidaciones;
     public readonly Consultas $consultas;
     public readonly Webhooks $webhooks;
     public readonly Sire $sire;
@@ -66,6 +68,7 @@ final class FacturaloClient
         $this->entorno = str_starts_with($token, 'sk_live_') ? 'prod' : 'demo';
         $this->documentos = new Documentos($http);
         $this->guias = new Guias($http);
+        $this->liquidaciones = new Liquidaciones($http);
         $this->consultas = new Consultas($http);
         $this->webhooks = new Webhooks($http);
         $this->sire = new Sire($http);

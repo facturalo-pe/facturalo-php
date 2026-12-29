@@ -443,6 +443,90 @@ final class FacturaloClientTest extends TestCase
         self::assertCount(1, $history);
     }
 
+    /** @return array<string, mixed> */
+    private static function liquidacion(): array
+    {
+        return [
+            'serie' => 'L001',
+            'correlativo' => '15',
+            'fechaEmision' => '2026-12-29',
+            'moneda' => 'PEN',
+            'retencionRenta' => 1.5,
+            'vendedor' => [
+                'tipoDocumento' => '1',
+                'numeroDocumento' => '45678912',
+                'nombre' => 'JUAN PEREZ QUISPE',
+                'direccion' => 'CASERIO EL PORVENIR S/N',
+                'ubigeo' => '130101',
+                'condicion' => '02',
+            ],
+            'items' => [['descripcion' => 'MAIZ AMARILLO DURO', 'unidadMedida' => 'KGM', 'cantidad' => 500, 'precioUnitario' => 1.416, 'tipoIgv' => '10']],
+        ];
+    }
+
+    public function testLiquidacionesEmitirEnvuelveElDocumentoConEstablecimientoEIdempotencyKey(): void
+    {
+        $history = [];
+        $data = [
+            'estado' => 'ACEPTADA',
+            'entorno' => 'demo',
+            'documento' => ['id' => 'uuid-l', 'estado' => 'ACEPTADA', 'serie' => 'L001', 'correlativo' => '00000015', 'tipo' => 'LIQUIDACION_COMPRA'],
+            'sunat' => ['estado' => 'ACEPTADA', 'codigo' => '0', 'mensaje' => 'ok', 'notas' => []],
+            'enlaces' => ['pdf' => 'https://x/uuid-l.pdf'],
+            'liquidacion' => ['tipoOperacion' => '0501', 'valorVenta' => 600, 'igv' => 108, 'importeTotal' => 708, 'retencionIgv' => 108, 'retencionRenta' => 9, 'tasaRetencionRenta' => 1.5, 'anticipos' => 0, 'netoAPagar' => 591],
+        ];
+        $guzzle = $this->guzzle([self::json(200, ['success' => true, 'message' => 'ok', 'data' => $data])], $history);
+
+        $r = (new FacturaloClient(self::TOKEN, self::BASE, $guzzle))->liquidaciones->emitir(
+            self::liquidacion(),
+            establecimiento: 'est-1',
+            idempotencyKey: 'compra-77',
+        );
+
+        $req = $history[0]['request'];
+        self::assertSame('POST', $req->getMethod());
+        self::assertSame(self::BASE . '/documentos/liquidaciones', (string) $req->getUri());
+        self::assertSame('compra-77', $req->getHeaderLine('Idempotency-Key'));
+        self::assertSame(
+            ['establecimiento' => 'est-1', 'documento' => self::liquidacion()],
+            json_decode((string) $req->getBody(), true),
+        );
+        self::assertSame('LIQUIDACION_COMPRA', $r['documento']['tipo']);
+        self::assertSame(591, $r['liquidacion']['netoAPagar']);
+    }
+
+    public function testLiquidacionesEmitirSinOpcionesY409LanzaSinReintentar(): void
+    {
+        $history = [];
+        $guzzle = $this->guzzle([
+            self::json(409, ['success' => false, 'message' => 'Ya emitiste la liquidación L001-00000015.', 'data' => ['documento' => ['id' => 'uuid-l']]]),
+            self::json(200, ['success' => true, 'data' => []]),
+        ], $history);
+
+        try {
+            (new FacturaloClient(self::TOKEN, self::BASE, $guzzle))->liquidaciones->emitir(self::liquidacion());
+            self::fail('Debió lanzar FacturaloApiException');
+        } catch (FacturaloApiException $e) {
+            self::assertSame(409, $e->getStatus());
+        }
+        self::assertCount(1, $history);
+        self::assertSame(['documento' => self::liquidacion()], json_decode((string) $history[0]['request']->getBody(), true));
+        self::assertFalse($history[0]['request']->hasHeader('Idempotency-Key'));
+    }
+
+    public function testLiquidacionesAnticiposConsultaConTipo04(): void
+    {
+        $history = [];
+        $anticipos = [['id' => 'a1', 'serie' => 'L001', 'correlativo' => '10', 'fechaEmision' => '2026-12-20', 'total' => 200, 'neto' => 197, 'usado' => 0, 'saldo' => 200]];
+        $guzzle = $this->guzzle([self::json(200, ['success' => true, 'data' => ['anticipos' => $anticipos]])], $history);
+
+        $r = (new FacturaloClient(self::TOKEN, self::BASE, $guzzle))->liquidaciones->anticipos('45678912');
+
+        self::assertSame('GET', $history[0]['request']->getMethod());
+        self::assertSame(self::BASE . '/documentos/anticipos?tipo=04&cliente=45678912&moneda=PEN', (string) $history[0]['request']->getUri());
+        self::assertSame($anticipos, $r);
+    }
+
     public function testArmaLasUrlsPublicasDeArchivos(): void
     {
         $client = new FacturaloClient(self::TOKEN, self::BASE);
