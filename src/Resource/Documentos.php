@@ -33,7 +33,9 @@ final class Documentos
      *   `otrosCargosTipo` '46' (recargo al consumo y/o propinas) o '50' (otros cargos, por defecto).
      *   `totalIsc` mayor a 0 responde 422. `porcentajeIgv`: 18 o la tasa de MYPE de restaurantes y
      *   hoteles (10.5 en 2026, 15 en 2027); si se omite, la tasa de la empresa o, en una nota, la del
-     *   comprobante que modifica.
+     *   comprobante que modifica. Nota de un comprobante emitido en otro sistema (mismo RUC, no está en
+     *   Facturalo): `nota['comprobanteExterno']` ['fechaEmision' => 'YYYY-MM-DD', 'total' => 118.0]; en Live
+     *   se verifica en SUNAT antes de emitir (si no lo registra, 422) y su total es el tope de las notas de crédito.
      *   Exportación (`sunatTransaccion` 0200 bienes, 0201 servicios prestados en el Perú, 0202 hospedaje
      *   a no domiciliados, 0205 paquete turístico, 0208 servicios prestados en parte en el extranjero;
      *   ítems con tipoIgv 40): `paisUso` (ISO 3166-1 alfa-2, no 'PE') obligatorio en 0201 y 0208, y en

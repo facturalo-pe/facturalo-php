@@ -94,6 +94,7 @@ $facturalo->documentos->enviar(array_merge($documento, ['moneda' => 'USD', 'tipo
 - La factura (01) va a un cliente con RUC, salvo exportación: los ítems `tipoIgv` `40` requieren una `sunatTransaccion` de exportación (`0200` bienes, `0201`, `0202`, `0205` o `0208` servicios; ver [Exportación de servicios](#exportación-de-servicios-hospedaje-0202-y-otros)).
 - Notas tipo 11 solo con ítems de exportación (40) y tipo 12 solo con IVAP (17). La nota de crédito 13 solo va sobre una factura, con `formaPago: "CREDITO"` y las `cuotas` del nuevo cronograma (se emite con importe 0).
 - Una nota de crédito (salvo las de tipo 03 y 13, que no cambian montos) no puede superar lo que queda por acreditar del comprobante: total + notas de débito − notas de crédito previas. Si lo supera, la API responde 422; para cobrar de más se emite una nota de débito.
+- Nota de un comprobante emitido en otro sistema (tu facturador anterior, mismo RUC): agrega `nota.comprobanteExterno` con su `fechaEmision` (AAAA-MM-DD) y su `total` con IGV. En Live la API lo verifica en SUNAT antes de emitir (si no lo registra, 422) y ese total es el tope de las notas de crédito. Los ítems de la nota los envías tú, y sin `porcentajeIgv` se usa la tasa de la empresa.
 - Cada anticipo tiene `monto` mayor a 0 y su suma no supera el importe del comprobante.
 
 ## Al crédito con pago inicial
