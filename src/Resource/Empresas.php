@@ -40,7 +40,7 @@ final class Empresas
     /**
      * Registra la empresa y genera sus tokens sk_test_... y sk_live_....
      *
-     * @param array<string, mixed> $empresa ruc, nombre, direccion, departamento, provincia, distrito, codigoPostal, sunat{solUsuario, solClave, clientId?, clientSecret?}
+     * @param array<string, mixed> $empresa ruc, nombre, direccion, departamento, provincia, distrito, codigoPostal, sunat{solUsuario, solClave, clientId?, clientSecret?}, uso?, saldoDe? (id de la empresa de tu cuenta que paga sus comprobantes), topeComprobantesMes?
      * @return array<string, mixed>
      */
     public function crear(array $empresa): array
@@ -116,6 +116,32 @@ final class Empresas
     public function regenerarSecretWebhook(string $id, string $entorno): array
     {
         return $this->http->request('POST', '/empresas/' . rawurlencode($id) . '/webhook/regenerar-secret', ['entorno' => $entorno])['empresa'] ?? [];
+    }
+
+    /**
+     * Saldo compartido: si la empresa paga por otras, cuáles y su consumo del mes; si usa el saldo
+     * de otra, cuál, su tope y su uso del mes.
+     *
+     * @return array{empresa: array<string, mixed>, saldo: float|int, saldoDe: array<string, mixed>|null, empresas: array<int, array<string, mixed>>}
+     */
+    public function saldoCompartido(string $id): array
+    {
+        /** @var array{empresa: array<string, mixed>, saldo: float|int, saldoDe: array<string, mixed>|null, empresas: array<int, array<string, mixed>>} */
+        return $this->http->request('GET', '/empresas/' . rawurlencode($id) . '/saldo-compartido');
+    }
+
+    /**
+     * La empresa emite con el saldo de $saldoDe (otra empresa de tu cuenta). $opciones:
+     * topeComprobantesMes (int|null) y suspendida (bool: la frena sin quitarla). $saldoDe null la
+     * desvincula. Con la misma pagadora, lo que no envíes se mantiene.
+     *
+     * @param array{topeComprobantesMes?: int|null, suspendida?: bool} $opciones
+     * @return array{empresa: array<string, mixed>, saldo: float|int, saldoDe: array<string, mixed>|null, empresas: array<int, array<string, mixed>>}
+     */
+    public function guardarSaldoCompartido(string $id, ?string $saldoDe, array $opciones = []): array
+    {
+        /** @var array{empresa: array<string, mixed>, saldo: float|int, saldoDe: array<string, mixed>|null, empresas: array<int, array<string, mixed>>} */
+        return $this->http->request('PUT', '/empresas/' . rawurlencode($id) . '/saldo-compartido', ['saldoDe' => $saldoDe] + $opciones);
     }
 
     /**

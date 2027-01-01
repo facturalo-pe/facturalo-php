@@ -429,6 +429,14 @@ $empresa = $cuenta->empresas->crear([
 $cuenta->empresas->actualizarWebhook($empresa['id'], ['demo' => 'https://mi-sistema.pe/webhooks/facturalo']);
 ```
 
+Saldo compartido: si registras a tus clientes, una empresa tuya puede pagar sus comprobantes con su saldo (S/ 0.10 + IGV c/u) y ellas no necesitan plan propio. Envía `saldoDe` al crearlas (con `topeComprobantesMes` opcional), o vincúlalas después:
+
+```php
+$cuenta->empresas->guardarSaldoCompartido($otraEmpresaId, $miEmpresaId, ['topeComprobantesMes' => 500]); // saldoDe null desvincula
+$cuenta->empresas->guardarSaldoCompartido($otraEmpresaId, $miEmpresaId, ['suspendida' => true]); // la frena sin quitarla
+$info = $cuenta->empresas->saldoCompartido($miEmpresaId); // saldo y consumo del mes por RUC
+```
+
 ## Errores
 
 | Excepción | Cuándo |
